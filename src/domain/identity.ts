@@ -25,6 +25,16 @@ export function displayName(fragrance: Pick<Fragrance, 'brand' | 'name' | 'varia
   return `${fragrance.brand} · ${fragrance.name}${fragrance.variant ? ` (${fragrance.variant})` : ''}`
 }
 
+// Search can ignore accents and word order without changing saved identity matching.
+export function fragranceSearch(query: string) {
+  const fold = (text: string) => text.toLocaleLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+  const terms = fold(query.trim()).split(/\s+/)
+  return (fragrance: Fragrance) => {
+    const name = fold(displayName(fragrance))
+    return terms.every((term) => name.includes(term))
+  }
+}
+
 export function normalizeFragranceInput(input: FragranceInput) {
   return {
     normalizedBrand: normalizeIdentityPart(input.brand),

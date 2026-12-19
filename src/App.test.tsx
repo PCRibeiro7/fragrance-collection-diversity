@@ -18,6 +18,22 @@ beforeEach(async () => {
 })
 afterEach(cleanup)
 
+describe('sample map', () => {
+  it('opens a search result without allowing changes or saving the sample', async () => {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Explore a sample map' }))
+    const search = screen.getByLabelText('Find a fragrance')
+    fireEvent.change(search, { target: { value: 'noir the labo' } })
+    fireEvent.keyDown(search, { key: 'Enter' })
+    expect(screen.getByRole('heading', { name: 'Thé Noir 29' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit fragrance' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete fragrance' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Exit sample' }))
+    expect(await screen.findByRole('button', { name: 'Add your first fragrance' })).toBeInTheDocument()
+    expect(await db.fragrances.count()).toBe(0)
+  })
+})
+
 describe('fragrance editing in the app', () => {
   it.each([true, false])('opens from details, refreshes saved labels and links, and keeps selection (owned=%s)', async (owned) => {
     const item = await upsertFragrance({ brand: 'Brand', name: 'Original', owned })

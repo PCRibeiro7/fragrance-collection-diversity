@@ -1,6 +1,7 @@
+import { Focus, Minus, Plus } from 'lucide-react'
 import cytoscape, { type Core, type EventObject } from 'cytoscape'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { displayName } from '../domain/identity'
+import { fragranceSearch } from '../domain/identity'
 import { CLUSTER_COLORS } from '../domain/colors'
 import { edgeDirections, visibleGraphElements } from '../domain/graph'
 import { graphLayout, groupedPositions } from '../domain/graphLayout'
@@ -12,7 +13,6 @@ interface GraphViewProps {
   showContext: boolean
   clusterFocus: number | 'all'
   search: string
-  fitSignal: number
   selected: SelectedGraphItem
   onSelect: (selection: SelectedGraphItem) => void
 }
@@ -24,12 +24,22 @@ interface EdgeTooltip {
   evidence: string[]
 }
 
+function fitView(cy: Core, includeAll = false) {
+  const matches = includeAll ? cy.collection() : cy.nodes('.search-hit')
+  const padding = Math.min(54, cy.width() * 0.09, cy.height() * 0.12)
+  cy.stop()
+  cy.fit(matches.length ? matches : cy.elements(), padding)
+  if (cy.zoom() > 1.65) {
+    cy.zoom(1.65)
+    cy.center(matches.length ? matches : cy.elements())
+  }
+}
+
 export function GraphView({
   model,
   showContext,
   clusterFocus,
   search,
-  fitSignal,
   selected,
   onSelect,
 }: GraphViewProps) {
@@ -61,7 +71,7 @@ export function GraphView({
     const cy = cytoscape({
       container: containerRef.current,
       layout,
-      pixelRatio: 1,
+      pixelRatio: visibleNodes.length > 150 ? 1 : Math.min(window.devicePixelRatio || 1, 2),
       hideEdgesOnViewport: visibleNodes.length > 150,
       elements: [
         ...visibleNodes.map((node) => ({
@@ -103,12 +113,16 @@ export function GraphView({
             'border-width': 3,
             label: 'data(label)',
             color: '#29251f',
-            'font-family': 'Manrope, sans-serif',
-            'font-size': 10,
-            'min-zoomed-font-size': 7,
+            'font-family': 'Segoe UI, Arial, sans-serif',
+            'text-background-color': '#faf9f4',
+            'text-background-opacity': 0.92,
+            'text-background-padding': '2px',
+            'text-background-shape': 'roundrectangle',
+            'font-size': 13,
+            'min-zoomed-font-size': 8,
             'font-weight': 600,
             'text-wrap': 'ellipsis',
-            'text-max-width': '104px',
+            'text-max-width': '132px',
             'text-valign': 'bottom',
             'text-margin-y': 8,
             'overlay-opacity': 0,
@@ -122,9 +136,13 @@ export function GraphView({
             'background-color': 'data(color)',
             'border-color': '#fffdf8',
             'border-width': 4,
-            'font-size': 11,
+            'font-size': 15,
             'font-weight': 700,
           },
+        },
+        {
+          selector: 'node.compact-label',
+          style: { 'font-size': 26, 'text-max-width': '174px' },
         },
         {
           selector: 'edge',
@@ -139,7 +157,7 @@ export function GraphView({
             'curve-style': 'bezier',
             opacity: 0.62,
             label: 'data(weightLabel)',
-            'font-size': 9,
+            'font-size': 12,
             'min-zoomed-font-size': 7,
             color: '#6e6458',
             'text-background-color': '#f8f5ee',
@@ -159,11 +177,11 @@ export function GraphView({
         {
           selector: ':selected',
           style: {
-            'border-color': '#1d1a16',
+            'border-color': '#163d33',
             'border-width': 4,
-            'line-color': '#1d1a16',
-            'target-arrow-color': '#1d1a16',
-            'source-arrow-color': '#1d1a16',
+            'line-color': '#163d33',
+            'target-arrow-color': '#163d33',
+            'source-arrow-color': '#163d33',
             opacity: 1,
           },
         },
@@ -178,7 +196,6 @@ export function GraphView({
       ],
       minZoom: 0.01,
       maxZoom: 2.5,
-      wheelSensitivity: 3,
     })
 
     const selectHandler = (event: EventObject) => {
@@ -196,8 +213,8 @@ export function GraphView({
       const { forward, reverse } = edgeDirections(edge)
       const direction = forward && reverse ? '↔' : forward ? '→' : '←'
       setTooltip({
-        left: position.x + 18,
-        top: position.y + 18,
+        left: Math.max(6, Math.min(position.x + 16, cy.width() - 286)),
+        top: Math.max(6, Math.min(position.y + 16, cy.height() - 155)),
         title: `${left?.name ?? 'Unknown'} ${direction} ${right?.name ?? 'Unknown'}`,
         evidence: edge.evidence.map((item) => {
           const from = fragranceById.get(item.fromFragranceId)
@@ -210,8 +227,21 @@ export function GraphView({
     cy.on('tap', selectHandler)
     cy.on('mouseover', 'edge', hoverHandler)
     cy.on('mouseout', 'edge', () => setTooltip(null))
-    cy.fit(undefined, 56)
     cyRef.current = cy
+    if (visibleNodes.length <= 35) {
+      // Keep owned labels legible when fitting a small collection to a narrow screen.
+      const owned = cy.nodes('[owned = 1]')
+      const updateLabels = () => owned.toggleClass('compact-label', cy.zoom() < 0.63)
+      cy.on('zoom', updateLabels)
+      updateLabels()
+    }
+
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      if (cy.destroyed()) return
+      cy.resize()
+      fitView(cy)
+    })
+    observer?.observe(containerRef.current)
 
     let worker: Worker | undefined
     if (layout.name === 'preset' && !cachedPositions && typeof Worker !== 'undefined') {
@@ -229,9 +259,7 @@ export function GraphView({
               cy.getElementById(node.id).position(node.position)
             }
           })
-          cy.stop()
-          const matches = cy.nodes('.search-hit')
-          cy.fit(matches.length ? matches : cy.elements(), matches.length ? 100 : 56)
+          fitView(cy)
           setTooltip(null)
           worker?.terminate()
         }
@@ -244,6 +272,7 @@ export function GraphView({
     }
 
     return () => {
+      observer?.disconnect()
       worker?.terminate()
       cy.destroy()
       cyRef.current = null
@@ -254,33 +283,46 @@ export function GraphView({
     const cy = cyRef.current
     if (!cy) return
     cy.elements().removeClass('search-muted search-hit')
-    const query = search.trim().toLocaleLowerCase()
-    if (!query) return
-    cy.nodes().addClass('search-muted')
+    if (!search.trim()) {
+      fitView(cy)
+      return
+    }
+    const matchesSearch = fragranceSearch(search)
+    cy.elements().addClass('search-muted')
     const matches = cy.nodes().filter((node) => {
       const fragrance = fragranceById.get(node.id())
-      return fragrance ? displayName(fragrance).toLocaleLowerCase().includes(query) : false
+      return fragrance ? matchesSearch(fragrance) : false
     })
     matches.removeClass('search-muted').addClass('search-hit')
     matches.connectedEdges().removeClass('search-muted')
-    if (matches.length) cy.animate({ fit: { eles: matches, padding: 100 }, duration: 250 })
+    fitView(cy)
   }, [clusterFocus, fragranceById, model, onSelect, search, showContext])
-
-  useEffect(() => {
-    const cy = cyRef.current
-    if (cy) cy.animate({ fit: { eles: cy.elements(), padding: 56 }, duration: 250 })
-  }, [fitSignal])
 
   useEffect(() => {
     const cy = cyRef.current
     if (!cy) return
     cy.elements().unselect()
-    if (selected) cy.getElementById(selected.id).select()
+    if (!selected) return
+    const item = cy.getElementById(selected.id).select()
+    if (item.length && item.isNode()) {
+      const { x, y } = item.renderedPosition()
+      if (x < 30 || x > cy.width() - 30 || y < 30 || y > cy.height() - 50) cy.center(item)
+    }
   }, [clusterFocus, fragranceById, model, onSelect, selected, showContext])
+
+  function zoomBy(scale: number) {
+    const cy = cyRef.current
+    if (cy) cy.zoom({ level: cy.zoom() * scale, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } })
+  }
 
   return (
     <div className="graph-stage">
       <div ref={containerRef} className="graph-canvas" aria-label="Fragrance similarity graph" />
+      <div className="map-zoom" role="group" aria-label="Map navigation">
+        <button className="icon-button" type="button" aria-label="Zoom in" title="Zoom in" onClick={() => zoomBy(1.3)}><Plus size={18} /></button>
+        <button className="icon-button" type="button" aria-label="Zoom out" title="Zoom out" onClick={() => zoomBy(1 / 1.3)}><Minus size={18} /></button>
+        <button className="icon-button" type="button" aria-label="Fit map" title="Fit map" onClick={() => { if (cyRef.current) fitView(cyRef.current, true) }}><Focus size={18} /></button>
+      </div>
       {clusterFocus !== 'all' && visibleGraphElements(model, showContext, clusterFocus).nodes.some(
         (node) => node.cluster !== clusterFocus,
       ) && <div className="boundary-legend">Faded nodes connect to this group but belong to another group.</div>}

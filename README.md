@@ -20,7 +20,9 @@ npm test
 
 ## Workflow
 
-1. Use **Preview a fragrance** to compare a candidate with the collection without saving it. Paste either community similarity list to see direct owned overlaps, shared context, the closest known profiles, and its predicted group.
+If your collection is empty, choose **Explore a sample map** to try the controls with illustrative relationships. The sample is read-only. **Exit sample** returns to your collection and restores your map settings.
+
+1. Use **Preview fragrance** to compare a candidate with the collection without saving it. Paste either community similarity list to see direct owned overlaps, shared context, the closest known profiles, and its predicted group.
 2. Add an owned fragrance with its brand, name, and optional concentration/source links.
 3. Select the fragrance and choose **Capture relationships**.
 4. Pick Fragrantica or Parfumo and paste one related fragrance per line. `Brand | Fragrance` is the preferred format. You can also paste Fragrantica's similarity section directly, including translated headings and buttons, fragrance cards, and vote counts.
@@ -49,11 +51,13 @@ Changing identity fields or source links resets keep-separate decisions involvin
 
 Observations remain directed in storage. Each displayed edge points toward the referenced fragrance, with arrowheads at both ends for mutual references. Its weight is from 1–4: one point for each unique source and direction. The number and line thickness indicate evidence count, not direction; arrows reflect the enabled sources. Community detection still treats relationships as undirected. A missing link means insufficient evidence, not uniqueness.
 
-The map controls separate search from four labeled filters: **Evidence source**, **Show fragrances**, **Focus group**, and **Group detail**. Open **Group detail** to calibrate the communities. Move it toward **Broader** to combine related neighborhoods, or toward **More separate** to split them into smaller groups. The panel shows the group count and offers **Reset to default**. This changes only the derived grouping and colors; it never changes saved fragrances or relationship evidence.
+Search by brand, name, or variant in any order. Search ignores accents and only includes fragrances in the current view. Use the arrow keys and Enter to open a result. In fragrance details, select a direct relationship to inspect its sources or a shared connection to explore another fragrance.
+
+Open **Filters** to change **Evidence source**, **Show fragrances**, or **Focus group**. The separate slider button (initially **Balanced**) opens **Group detail**. Move it toward **Broader** to combine related neighborhoods, or toward **More separate** to split them into smaller groups. The panel shows the group count and offers **Reset to default**. This changes only the derived grouping and colors. Saved fragrances and relationship evidence stay intact.
 
 ## Privacy and backups
 
-The application has no backend and makes no requests to Fragrantica or Parfumo. IndexedDB in the current browser profile is the primary database. Use **Export** regularly to download a versioned JSON backup. Restore validates the entire file and previews record counts before replacing local data.
+The application has no backend and makes no requests to Fragrantica or Parfumo. IndexedDB in the current browser profile is the primary database. Use **Export backup** in the collection sidebar regularly to download a versioned JSON backup. **Restore backup** validates the entire file and previews record counts before replacing local data.
 
 Deleting browser site data will delete the local collection unless a backup has been exported.
 

@@ -193,7 +193,7 @@ export function CaptureDialog({
 
   const footer = rows ? (
     <>
-      <button className="button button--quiet" type="button" onClick={() => setRows(null)}>
+      <button className="button button--quiet" type="button" disabled={saving} onClick={() => setRows(null)}>
         <ArrowLeft size={16} /> Back
       </button>
       <button className="button button--primary" type="button" disabled={saving || rows.length === 0} onClick={save}>
@@ -216,6 +216,8 @@ export function CaptureDialog({
       title={rows ? 'Review identity matches' : 'Capture similarity list'}
       eyebrow={displayName(root)}
       onClose={onClose}
+      dismissDisabled={saving}
+      error={error || reviewState.error}
       footer={footer}
       wide={Boolean(rows)}
     >
@@ -224,6 +226,7 @@ export function CaptureDialog({
           <div className="segmented" aria-label="Similarity source">
             <button
               type="button"
+              aria-pressed={source === 'fragrantica'}
               className={source === 'fragrantica' ? 'active' : ''}
               onClick={() => changeSource('fragrantica')}
             >
@@ -231,6 +234,7 @@ export function CaptureDialog({
             </button>
             <button
               type="button"
+              aria-pressed={source === 'parfumo'}
               className={source === 'parfumo' ? 'active' : ''}
               onClick={() => changeSource('parfumo')}
             >
@@ -288,38 +292,50 @@ export function CaptureDialog({
             </div>
             {rows.map((row) => (
               <div className="review-row" role="row" key={row.id}>
-                <input
-                  aria-label={`Brand for ${row.raw}`}
-                  value={row.brand}
-                  placeholder="Required"
-                  onChange={(event) => updateRow(row.id, { brand: event.target.value })}
-                />
-                <input
-                  aria-label={`Name for ${row.raw}`}
-                  value={row.name}
-                  onChange={(event) => updateRow(row.id, { name: event.target.value })}
-                />
-                <input
-                  aria-label={`Variant for ${row.raw}`}
-                  value={row.variant}
-                  placeholder="Optional"
-                  onChange={(event) => updateRow(row.id, { variant: event.target.value })}
-                />
-                <select
-                  aria-label={`Identity match for ${row.raw}`}
-                  value={row.existingId}
-                  onChange={(event) => updateRow(row.id, { existingId: event.target.value })}
-                >
-                  <option value="">Resolve exact name or create context</option>
-                  {row.existingId && !row.suggestions.some((item) => item.id === row.existingId) && (
-                    <option value={row.existingId}>
-                      Recognized · {displayName(fragranceById.get(row.existingId)!)}
-                    </option>
-                  )}
-                  {row.suggestions.map((item) => (
-                    <option key={item.id} value={item.id}>Possible · {displayName(item)}</option>
-                  ))}
-                </select>
+                <label>
+                  <span>Brand</span>
+                  <input
+                    aria-label={`Brand for ${row.raw}`}
+                    value={row.brand}
+                    placeholder="Required"
+                    onChange={(event) => updateRow(row.id, { brand: event.target.value })}
+                  />
+                </label>
+                <label>
+                  <span>Fragrance</span>
+                  <input
+                    aria-label={`Name for ${row.raw}`}
+                    value={row.name}
+                    onChange={(event) => updateRow(row.id, { name: event.target.value })}
+                  />
+                </label>
+                <label>
+                  <span>Variant</span>
+                  <input
+                    aria-label={`Variant for ${row.raw}`}
+                    value={row.variant}
+                    placeholder="Optional"
+                    onChange={(event) => updateRow(row.id, { variant: event.target.value })}
+                  />
+                </label>
+                <label>
+                  <span>Identity decision</span>
+                  <select
+                    aria-label={`Identity match for ${row.raw}`}
+                    value={row.existingId}
+                    onChange={(event) => updateRow(row.id, { existingId: event.target.value })}
+                  >
+                    <option value="">Resolve exact name or create context</option>
+                    {row.existingId && !row.suggestions.some((item) => item.id === row.existingId) && (
+                      <option value={row.existingId}>
+                        Recognized · {displayName(fragranceById.get(row.existingId)!)}
+                      </option>
+                    )}
+                    {row.suggestions.map((item) => (
+                      <option key={item.id} value={item.id}>Possible · {displayName(item)}</option>
+                    ))}
+                  </select>
+                </label>
                 <button
                   className="review-row__remove"
                   type="button"
@@ -339,7 +355,6 @@ export function CaptureDialog({
           <p className="review-help">Possible matches are never selected automatically. Recognized matches use an exact current or previously merged brand, name, and variant. To reuse a previous name for a separate fragrance, stop recognizing it in fragrance details first.</p>
         </div>
       )}
-      {(error || reviewState.error) && <p className="form-error">{error || reviewState.error}</p>}
     </Modal>
   )
 }

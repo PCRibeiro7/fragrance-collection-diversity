@@ -196,6 +196,7 @@ export function PreviewFragranceDialog({ fragrances, observations, currentModel,
     <Modal
       title="Preview a fragrance"
       eyebrow="Before you buy"
+      error={error || reviewState.error}
       onClose={onClose}
       wide
       footer={
@@ -206,21 +207,21 @@ export function PreviewFragranceDialog({ fragrances, observations, currentModel,
       }
     >
       <form id="preview-fragrance" className="form-stack" onSubmit={handlePreview}>
-        <p className="preview-intro">Check collection overlap and predict the candidate’s group without saving it. Group prediction starts with the map’s evidence source and Group detail settings. Adjust Group detail in the results to explore other groupings. For an existing fragrance, a pasted list replaces that source’s outgoing relationships in the simulation; blank lists retain saved evidence.</p>
+        <p className="preview-intro">See which fragrances overlap with this one and where it might fit on your map. Nothing is saved.</p>
         <div className="field-row">
           <label className="field">
             <span>Brand</span>
-            <input autoFocus value={brand} onChange={(event) => setBrand(event.target.value)} placeholder="Diptyque" />
+            <input autoFocus required value={brand} onChange={(event) => setBrand(event.target.value)} placeholder="Diptyque" />
           </label>
           <label className="field field--grow">
             <span>Fragrance name</span>
-            <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Philosykos" />
+            <input required value={name} onChange={(event) => setName(event.target.value)} placeholder="Philosykos" />
+          </label>
+          <label className="field field--grow">
+            <span>Variant or concentration <em>optional</em></span>
+            <input value={variant} onChange={(event) => setVariant(event.target.value)} placeholder="Eau de Parfum" />
           </label>
         </div>
-        <label className="field">
-          <span>Variant or concentration <em>optional</em></span>
-          <input value={variant} onChange={(event) => setVariant(event.target.value)} placeholder="Eau de Parfum" />
-        </label>
 
         <div className="preview-list-grid">
           {SOURCES.map((source) => (
@@ -237,7 +238,7 @@ export function PreviewFragranceDialog({ fragrances, observations, currentModel,
                     setLists((current) => ({ ...current, [source]: { text, rows: parseSimilarityList(text) } }))
                   }}
                 />
-                <small>Paste the candidate’s “similar perfumes” list. Nothing is saved.</small>
+                <small>Paste the list of similar fragrances.</small>
               </label>
               {lists[source].rows.length > 0 && <p className="preview-parsed-count">{lists[source].rows.length} parsed</p>}
               {lists[source].rows.map((row) => (
@@ -250,8 +251,7 @@ export function PreviewFragranceDialog({ fragrances, observations, currentModel,
             </section>
           ))}
         </div>
-        <p className="preview-note"><CircleHelp size={15} /> Exact brand, name, and variant matches connect pasted names to the existing map. Unmatched names remain read-only and are reported in the result.</p>
-        {(error || reviewState.error) && <p className="form-error">{error || reviewState.error}</p>}
+        <p className="preview-note"><CircleHelp size={15} /> Exact matches connect to saved fragrances. For a fragrance already on your map, each pasted list replaces that source’s links for this preview only. Blank lists keep the saved links.</p>
       </form>
     </Modal>
   )

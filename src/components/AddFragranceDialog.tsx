@@ -206,7 +206,7 @@ export function AddFragranceDialog({ onClose, onSaved }: AddFragranceDialogProps
     </>
   ) : (
     <>
-      <button className="button button--quiet" type="button" onClick={onClose}>Cancel</button>
+      <button className="button button--quiet" type="button" disabled={saving} onClick={onClose}>Cancel</button>
       <button className="button button--primary" type="submit" form="add-fragrance" disabled={saving || reviewState.loading || snapshot.loading || Boolean(reviewState.error)}>
         {saving ? 'Saving…' : totalParsed ? <>Review {totalParsed} {totalParsed === 1 ? 'match' : 'matches'} <ArrowRight size={16} /></> : 'Save fragrance'}
       </button>
@@ -219,6 +219,8 @@ export function AddFragranceDialog({ onClose, onSaved }: AddFragranceDialogProps
       eyebrow={reviewRows ? displayName({ brand, name, variant }) : 'Owned fragrance'}
       onClose={onClose}
       wide
+      dismissDisabled={saving}
+      error={error || reviewState.error}
       footer={footer}
     >
       {!reviewRows ? (
@@ -227,19 +229,21 @@ export function AddFragranceDialog({ onClose, onSaved }: AddFragranceDialogProps
           <div className="field-row">
             <label className="field">
               <span>Brand</span>
-              <input autoFocus value={brand} onChange={(event) => setBrand(event.target.value)} placeholder="Diptyque" />
+              <input autoFocus required value={brand} onChange={(event) => setBrand(event.target.value)} placeholder="Diptyque" />
             </label>
             <label className="field field--grow">
               <span>Fragrance name</span>
-              <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Philosykos" />
+              <input required value={name} onChange={(event) => setName(event.target.value)} placeholder="Philosykos" />
+            </label>
+            <label className="field field--grow">
+              <span>Variant or concentration <em>optional</em></span>
+              <input value={variant} onChange={(event) => setVariant(event.target.value)} placeholder="Eau de Parfum" />
             </label>
           </div>
-          <label className="field">
-            <span>Variant or concentration <em>optional</em></span>
-            <input value={variant} onChange={(event) => setVariant(event.target.value)} placeholder="Eau de Parfum" />
-            <small>Variants remain distinct, so EDT and EDP will never be merged automatically.</small>
-          </label>
-          <p className="review-help">Add similarity lists below to save the fragrance and its relationships together. Both lists are optional.</p>
+          <div className="source-heading">
+            <h3>Similarity lists</h3>
+            <p className="review-help">Paste either list now or add it later from fragrance details.</p>
+          </div>
           <div className="add-relationship-grid">
             {SOURCES.map((source) => (
               <section className="form-stack add-relationship-editor" key={source}>
@@ -264,14 +268,13 @@ export function AddFragranceDialog({ onClose, onSaved }: AddFragranceDialogProps
                       setLists((current) => ({ ...current, [source]: { text, rows: parseSimilarityList(text) } }))
                     }}
                   />
-                  <small>{source === 'parfumo' && 'Copy directly from Parfumo, including the "Fragrance by Brand" lines and repeated names. '}Paste a similarity list or enter one Brand | Fragrance per line. Review and edit the matches next.</small>
+                  <small>Paste directly from {sourceLabel(source)} or enter one <code>Brand | Fragrance</code> per line.</small>
                 </label>
                 {lists[source].rows.length > 0 && <p className="add-parsed-count">{lists[source].rows.length} parsed</p>}
               </section>
             ))}
           </div>
-          <p className="review-help">Exact brand, name, and variant matches reuse existing fragrances. Adding a list for an existing fragrance replaces that source's saved relationships.</p>
-          {(error || reviewState.error) && <p className="form-error">{error || reviewState.error}</p>}
+          <p className="review-help">Variants such as EDT and EDP stay separate. For an exact match, a new list replaces the previous one from that source.</p>
         </form>
       ) : (
         <div className="review-layout">
@@ -297,14 +300,26 @@ export function AddFragranceDialog({ onClose, onSaved }: AddFragranceDialogProps
                   const recognized = row.existingId ? fragranceById.get(row.existingId) : undefined
                   return (
                     <div className="review-row" role="row" key={row.id}>
-                      <input aria-label={`${sourceLabel(source)} brand for ${row.raw}`} value={row.brand} placeholder="Required" onChange={(event) => updateRow(source, row.id, { brand: event.target.value })} />
-                      <input aria-label={`${sourceLabel(source)} name for ${row.raw}`} value={row.name} onChange={(event) => updateRow(source, row.id, { name: event.target.value })} />
-                      <input aria-label={`${sourceLabel(source)} variant for ${row.raw}`} value={row.variant} placeholder="Optional" onChange={(event) => updateRow(source, row.id, { variant: event.target.value })} />
-                      <select aria-label={`${sourceLabel(source)} identity match for ${row.raw}`} value={row.existingId} onChange={(event) => updateRow(source, row.id, { existingId: event.target.value })}>
-                        <option value="">Resolve exact name or create context</option>
-                        {recognized && !row.suggestions.some((item) => item.id === recognized.id) && <option value={recognized.id}>Recognized · {displayName(recognized)}</option>}
-                        {row.suggestions.map((item) => <option key={item.id} value={item.id}>Possible · {displayName(item)}</option>)}
-                      </select>
+                      <label>
+                        <span>Brand</span>
+                        <input aria-label={`${sourceLabel(source)} brand for ${row.raw}`} value={row.brand} placeholder="Required" onChange={(event) => updateRow(source, row.id, { brand: event.target.value })} />
+                      </label>
+                      <label>
+                        <span>Fragrance</span>
+                        <input aria-label={`${sourceLabel(source)} name for ${row.raw}`} value={row.name} onChange={(event) => updateRow(source, row.id, { name: event.target.value })} />
+                      </label>
+                      <label>
+                        <span>Variant</span>
+                        <input aria-label={`${sourceLabel(source)} variant for ${row.raw}`} value={row.variant} placeholder="Optional" onChange={(event) => updateRow(source, row.id, { variant: event.target.value })} />
+                      </label>
+                      <label>
+                        <span>Identity decision</span>
+                        <select aria-label={`${sourceLabel(source)} identity match for ${row.raw}`} value={row.existingId} onChange={(event) => updateRow(source, row.id, { existingId: event.target.value })}>
+                          <option value="">Resolve exact name or create context</option>
+                          {recognized && !row.suggestions.some((item) => item.id === recognized.id) && <option value={recognized.id}>Recognized · {displayName(recognized)}</option>}
+                          {row.suggestions.map((item) => <option key={item.id} value={item.id}>Possible · {displayName(item)}</option>)}
+                        </select>
+                      </label>
                       <button className="review-row__remove" type="button" aria-label={`Remove ${sourceLabel(source)} row for ${row.raw}`} title="Remove row" disabled={saving} onClick={() => removeRow(source, row.id)}>
                         <Trash2 size={16} aria-hidden="true" />
                       </button>
@@ -316,7 +331,6 @@ export function AddFragranceDialog({ onClose, onSaved }: AddFragranceDialogProps
           ))}
           {allReviewRows.length === 0 && <p className="review-help" role="status">No fragrances left to review. Go back to edit the pasted lists.</p>}
           <p className="review-help">Possible matches are never selected automatically. Recognized matches use an exact current or previously merged brand, name, and variant.</p>
-          {(error || reviewState.error) && <p className="form-error">{error || reviewState.error}</p>}
         </div>
       )}
     </Modal>

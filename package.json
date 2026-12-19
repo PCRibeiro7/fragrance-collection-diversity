@@ -11,6 +11,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
     "cytoscape": "^3.33.1",
     "dexie": "^4.2.0",
     "fragrance-collection-diversity": "file:",
